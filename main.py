@@ -37,6 +37,15 @@ def curve_price(curve):
     return curve.virtual_quote_reserves / curve.virtual_token_reserves
 
 
+def should_exit(note, price):
+    entry = note["entry"]
+    return (
+        price >= entry * TAKE_PROFIT
+        or price <= entry * STOP_LOSS
+        or price <= note["peak"] * TRAIL_DROP
+    )
+
+
 def on_batch(state, batch):
     caps = state.hello["caps"]
     tx = state.tx_fee_lamports()
@@ -57,8 +66,7 @@ def on_batch(state, batch):
             continue
         if price > note["peak"]:
             note["peak"] = price
-        entry = note["entry"]
-        if price >= entry * TAKE_PROFIT or price <= entry * STOP_LOSS or price <= note["peak"] * TRAIL_DROP:
+        if should_exit(note, price):
             orders.append(
                 {
                     "side": "sell",
